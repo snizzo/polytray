@@ -8,7 +8,7 @@ from pathlib import Path
 
 # Engine output (when started from the tray app) lands in the user's data dir,
 # so it also works when the app is installed system-wide (e.g. /opt, read-only).
-DATA_DIR = Path.home() / ".local" / "share" / "polymanager"
+DATA_DIR = Path.home() / ".local" / "share" / "polytray"
 LOG_FILE = DATA_DIR / "engine.log"
 MAX_SEARCH_DEPTH = 4  # how deep under ~ to look for a PolyStrata folder
 

@@ -1,46 +1,46 @@
 #!/usr/bin/env bash
-# Builds the polymanager .deb package.
+# Builds the polytray .deb package.
 # Usage: ./packaging/build-deb.sh [version]   (default: 1.2.0)
 set -euo pipefail
 
 VERSION="${1:-1.2.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$(mktemp -d)"
-PKG="$STAGE/polymanager_${VERSION}_all"
+PKG="$STAGE/polytray_${VERSION}_all"
 
-mkdir -p "$PKG/DEBIAN" "$PKG/opt/polymanager" \
+mkdir -p "$PKG/DEBIAN" "$PKG/opt/polytray" \
          "$PKG/etc/xdg/autostart" "$PKG/usr/bin" "$ROOT/dist"
 
 # --- app code -----------------------------------------------------------
 cp "$ROOT"/main.py "$ROOT"/tray_app.py "$ROOT"/engine.py "$ROOT"/utils.py \
-   "$PKG/opt/polymanager/"
+   "$PKG/opt/polytray/"
 
 # --- assets (tray icon, etc.) ------------------------------------------
 if [ -d "$ROOT/assets" ]; then
-    cp -r "$ROOT/assets" "$PKG/opt/polymanager/"
+    cp -r "$ROOT/assets" "$PKG/opt/polytray/"
 fi
 
 # --- launcher -----------------------------------------------------------
-cat > "$PKG/usr/bin/polymanager" <<'EOF'
+cat > "$PKG/usr/bin/polytray" <<'EOF'
 #!/bin/sh
-exec /usr/bin/python3 /opt/polymanager/main.py "$@"
+exec /usr/bin/python3 /opt/polytray/main.py "$@"
 EOF
-chmod 755 "$PKG/usr/bin/polymanager"
+chmod 755 "$PKG/usr/bin/polytray"
 
 # --- system-wide autostart entry ---------------------------------------
-cat > "$PKG/etc/xdg/autostart/polymanager.desktop" <<'EOF'
+cat > "$PKG/etc/xdg/autostart/polytray.desktop" <<'EOF'
 [Desktop Entry]
 Type=Application
-Name=Polymanager
+Name=Polytray
 Comment=PolyStrata engine tray controller
-Exec=/usr/bin/polymanager
+Exec=/usr/bin/polytray
 Terminal=false
 X-GNOME-Autostart-enabled=true
 EOF
 
 # --- control file -------------------------------------------------------
 cat > "$PKG/DEBIAN/control" <<EOF
-Package: polymanager
+Package: polytray
 Version: $VERSION
 Section: utils
 Priority: optional
@@ -48,12 +48,12 @@ Architecture: all
 Depends: python3, python3-pyside6.qtcore, python3-pyside6.qtgui, python3-pyside6.qtwidgets
 Maintainer: Claudio Desideri <happy.snizzo@gmail.com>
 Description: Tray app to control the PolyStrata inference engine
- Polymanager lives in the system tray and offers start/stop
+ Polytray lives in the system tray and offers start/stop
  controls, a live three-state status indicator (running /
  loading / stopped) and a shortcut to the engine web panel.
 EOF
 
 dpkg-deb --build --root-owner-group "$PKG" \
-    "$ROOT/dist/polymanager_${VERSION}_all.deb"
+    "$ROOT/dist/polytray_${VERSION}_all.deb"
 rm -rf "$STAGE"
-echo "Built: dist/polymanager_${VERSION}_all.deb"
+echo "Built: dist/polytray_${VERSION}_all.deb"

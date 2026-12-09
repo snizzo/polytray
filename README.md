@@ -1,4 +1,4 @@
-# polymanager
+# polytray
 
 Small always-in-tray utility app (Python + PySide6).
 
@@ -24,20 +24,22 @@ and log out/in. Then the tray icon appears in the top bar.
 
 ## Autostart
 
-A user-level autostart entry is already installed at
-`~/.config/autostart/polymanager.desktop` (points at this dev folder).
-The `.deb` package ships its own system-wide entry
-(`/etc/xdg/autostart/polymanager.desktop`) — remove the user one if you
-install the package, or you'll get two instances.
+The `.deb` package ships a system-wide autostart entry
+(`/etc/xdg/autostart/polytray.desktop`) — that's the recommended way.
+
+When running from this dev folder instead, create your own entry at
+`~/.config/autostart/polytray.desktop` pointing at this folder — but
+remove it (or uninstall the package) if you install the `.deb`, or
+you'll get two tray icons.
 
 ## Packaging (.deb)
 
 ```bash
-./packaging/build-deb.sh          # -> dist/polymanager_1.1.0_all.deb
-sudo apt install ./dist/polymanager_1.1.0_all.deb
+./packaging/build-deb.sh          # -> dist/polytray_1.1.0_all.deb
+sudo apt install ./dist/polytray_1.1.0_all.deb
 ```
 
-The package installs the app to `/opt/polymanager`, a launcher at
-`/usr/bin/polymanager`, and the autostart entry. PySide6 comes from
+The package installs the app to `/opt/polytray`, a launcher at
+`/usr/bin/polytray`, and the autostart entry. PySide6 comes from
 Ubuntu's apt (`python3-pyside6.qtcore/qtgui/qtwidgets`) — no bundled
 wheels, tiny package.

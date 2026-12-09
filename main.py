@@ -1,4 +1,4 @@
-"""Entry point for the polymanager tray app."""
+"""Entry point for the polytray tray app."""
 
 import sys
 
@@ -6,7 +6,7 @@ from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
 from tray_app import TrayApp
 
-APP_NAME = "Polymanager"
+APP_NAME = "Polytray"
 
 
 def main() -> None:
