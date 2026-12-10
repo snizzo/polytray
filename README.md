@@ -1,45 +1,57 @@
-# polytray
+# Polytray
 
-Small always-in-tray utility app (Python + PySide6).
+A small always-in-tray utility app (Python + PySide6) that manages strata / polystrata engines with a nice gui and no to minimal configuration. Polytray **is not a harness** and **is not an inference engine**, it's just a comfy and user friendly way to set up and use other inference engines providing a local API endpoint.
 
-## Run
+<div align="center">
+  <img src="assets/screenshot1.png" alt="Polytray" width="50%">
+</div>
 
+## Run from Git
+
+We have to install PySide (Qt) as a dependency on your system. You can choose the preferred way of running it, using venv, pip or your distro package manager.
+
+### Using venv 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
+pip install PySide6
 python main.py
+``` 
+
+### Ubuntu
+```bash
+sudo apt install python3-pyside6.qtcore python3-pyside6.qtgui python3-pyside6.qtwidgets
+python3 main.py
 ```
-
-## GNOME tray icons
-
-GNOME removed the legacy tray. Install the extension
-**"AppIndicator and KStatusNotifierItem Support"**
-(Search: https://extensions.gnome.org, or via `gnome-shell-extension-appindicator` package)
-and log out/in. Then the tray icon appears in the top bar.
-
-## Behavior
-
-- Pure tray app: no window, everything is in the tray menu
-- Status refreshes every 3 s (🟢/🔴)
-- Quit via tray menu → "Quit"
 
 ## Autostart
 
 The `.deb` package ships a system-wide autostart entry
 (`/etc/xdg/autostart/polytray.desktop`) — that's the recommended way.
 
-When running from this dev folder instead, create your own entry at
-`~/.config/autostart/polytray.desktop` pointing at this folder — but
-remove it (or uninstall the package) if you install the `.deb`, or
-you'll get two tray icons.
+## Features
 
-## Packaging (.deb)
+### Supported
+ - starting engine
+ - stopping engine
+ - opening web panel
 
-```bash
-./packaging/build-deb.sh          # -> dist/polytray_1.1.0_all.deb
-sudo apt install ./dist/polytray_1.1.0_all.deb
-```
+### Work in progress
+ - Arch distro packages
+ - Update engine
+ - Multi model support
+ - Per model settings editing
+
+**Do you want a feature?** Open a ticket in our Issues flagged as feature request and enhancement!
+
+## Limitations
+
+ - **Polystrata folder**: polytray currently looks for a folder called "polystrata" that contains a "setup.sh" script inside your home folder or a subfolder. Folders named differently will not work and multiple folders can result in undefined behaviour.
+ - **No multiple models**: polytray runs "setup.sh --yes" as an engine start. This will just run your currently installed and configured (already with models) polystrata engine but won't provide tools to manage it.
+
+## Packages
+
+We currently provide packages for: debian-based systems (Ubuntu).
 
 The package installs the app to `/opt/polytray`, a launcher at
-`/usr/bin/polytray`, and the autostart entry. PySide6 comes from
-Ubuntu's apt (`python3-pyside6.qtcore/qtgui/qtwidgets`) — no bundled
-wheels, tiny package.
+`/usr/bin/polytray`, and the autostart entry.
