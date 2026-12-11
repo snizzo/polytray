@@ -4,20 +4,21 @@ from PySide6.QtCore import QObject, QUrl, QTimer
 from PySide6.QtGui import QAction, QDesktopServices
 from PySide6.QtWidgets import QApplication, QMenu, QSystemTrayIcon
 
+from config import AppConfig
 from engine import EngineController
 from utils import Utility
 
 STATUS_POLL_MS = 3000  # how often the engine status is re-checked
-PANEL_URL = "http://localhost:8080"  # engine web monitor (plain HTTP)
 
 
 class TrayApp(QObject):
     """Owns the tray icon and its menu."""
 
-    def __init__(self, app: QApplication) -> None:
+    def __init__(self, app: QApplication, config: AppConfig) -> None:
         super().__init__()
         self.app = app
-        self.engine = EngineController()
+        self.config = config
+        self.engine = EngineController(config)
 
         self.tray = QSystemTrayIcon(Utility.make_icon())
         self.tray.setToolTip(app.applicationName())
@@ -35,6 +36,10 @@ class TrayApp(QObject):
         self.act_status = QAction("Status: …", menu)
         self.act_status.setEnabled(False)  # informational only
         menu.addAction(self.act_status)
+
+        self.act_install = QAction("Install engine", menu)
+        self.act_install.triggered.connect(self._on_install)
+        menu.addAction(self.act_install)
 
         self.act_start = QAction("Start Engine", menu)
         self.act_start.triggered.connect(self._on_start)
@@ -57,14 +62,28 @@ class TrayApp(QObject):
 
     def _refresh_status(self) -> None:
         name = self.app.applicationName()
-        if not self.engine.script_found:
-            self.tray.setIcon(Utility.make_stopped_icon())
-            self.tray.setToolTip(f"{name} — script not found")
-            self.act_status.setText("Status: 🔴 Stopped (PolyStrata script not found)")
+
+        if self.engine.installing:
+            self.tray.setIcon(Utility.make_loading_icon())
+            self.tray.setToolTip(f"{name} — installing engine")
+            self.act_status.setText("Status: 🟠 Installing engine…")
+            self.act_install.setEnabled(False)
             self.act_start.setEnabled(False)
             self.act_stop.setEnabled(False)
             self.act_panel.setEnabled(False)
             return
+
+        if not self.engine.script_found:
+            self.tray.setIcon(Utility.make_stopped_icon())
+            self.tray.setToolTip(f"{name} — script not found")
+            self.act_status.setText("Status: 🔴 Stopped (PolyStrata script not found)")
+            self.act_install.setEnabled(True)  # offer the clone
+            self.act_start.setEnabled(False)
+            self.act_stop.setEnabled(False)
+            self.act_panel.setEnabled(False)
+            return
+
+        self.act_install.setEnabled(False)  # engine already present
 
         if self.engine.starting:
             self._show_loading()
@@ -88,6 +107,10 @@ class TrayApp(QObject):
         self.act_stop.setEnabled(True)  # Stop can cancel a load
         self.act_panel.setEnabled(False)  # not serving yet
 
+    def _on_install(self) -> None:
+        self.engine.install()
+        self._refresh_status()  # show the installing state right away
+
     def _on_start(self) -> None:
         self._show_loading()  # orange icon first, before anything else
         self.engine.start()
@@ -97,7 +120,7 @@ class TrayApp(QObject):
         self.engine.stop()
 
     def _on_open_panel(self) -> None:
-        QDesktopServices.openUrl(QUrl(PANEL_URL))
+        QDesktopServices.openUrl(QUrl(self.config.panel_url))
 
     def run(self) -> None:
         self.tray.show()

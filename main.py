@@ -4,6 +4,7 @@ import sys
 
 from PySide6.QtWidgets import QApplication, QSystemTrayIcon
 
+from config import AppConfig
 from tray_app import TrayApp
 
 APP_NAME = "Polytray"
@@ -21,7 +22,8 @@ def main() -> None:
             file=sys.stderr,
         )
 
-    tray_app = TrayApp(app)  # keep a reference: tray icon dies if GC'd
+    config = AppConfig.load()
+    tray_app = TrayApp(app, config)  # keep a reference: tray icon dies if GC'd
     tray_app.run()
     sys.exit(app.exec())
 

@@ -1,4 +1,4 @@
-"""Controls the PolyStrata inference engine: start, stop, status."""
+"""Controls the PolyStrata inference engine: install, start, stop, status."""
 
 import os
 import subprocess
@@ -6,10 +6,13 @@ import threading
 import time
 from pathlib import Path
 
+from config import AppConfig
+
 # Engine output (when started from the tray app) lands in the user's data dir,
 # so it also works when the app is installed system-wide (e.g. /opt, read-only).
 DATA_DIR = Path.home() / ".local" / "share" / "polytray"
 LOG_FILE = DATA_DIR / "engine.log"
+INSTALL_LOG_FILE = DATA_DIR / "install.log"  # git clone output
 MAX_SEARCH_DEPTH = 4  # how deep under ~ to look for a PolyStrata folder
 
 # setup.sh output grows this line when the engine is fully loaded:
@@ -17,13 +20,18 @@ MAX_SEARCH_DEPTH = 4  # how deep under ~ to look for a PolyStrata folder
 READY_MARKER = "ready: http://"
 
 
-def find_engine_script() -> Path | None:
+def find_engine_script(engine_dir: Path | None = None) -> Path | None:
     """Look for a folder named PolyStrata under ~ that contains setup.sh.
 
-    Prefers a copy that is already set up (has terminal/.venv), so the
-    copy you actually run wins over stale clones.
+    Checks the configured engine dir first, then searches ~ for a folder
+    named PolyStrata. Prefers a copy that is already set up (has
+    terminal/.venv), so the copy you actually run wins over stale clones.
     """
     home = Path.home()
+    if engine_dir is not None:
+        direct = engine_dir / "setup.sh"
+        if direct.exists():
+            return direct
     direct = home / "PolyStrata" / "setup.sh"
     if direct.exists():
         return direct
@@ -51,9 +59,11 @@ class EngineController:
     RUN_PATTERN = "strata-poly"
     STOP_PATTERNS = ("strata-poly", "serve/server.py")
 
-    def __init__(self) -> None:
-        self.script = find_engine_script()
+    def __init__(self, config: AppConfig) -> None:
+        self.config = config
+        self.script = find_engine_script(config.engine_dir)
         self.starting = False  # True from Start until "ready:" appears (or the script dies)
+        self.installing = False  # True while the engine repo is being cloned
 
     @property
     def script_found(self) -> bool:
@@ -106,6 +116,33 @@ class EngineController:
                         break
         finally:
             self.starting = False
+
+    def install(self) -> None:
+        """Clone the engine repo into the configured folder (background thread).
+
+        No-op if already installing or if an engine script is already found.
+        """
+        if self.installing or self.script is not None:
+            return
+        self.installing = True
+        threading.Thread(target=self._install_worker, daemon=True).start()
+
+    def _install_worker(self) -> None:
+        try:
+            dest = self.config.engine_dir
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            DATA_DIR.mkdir(parents=True, exist_ok=True)
+            with INSTALL_LOG_FILE.open("ab") as log:
+                subprocess.run(
+                    ["git", "clone", self.config.engine_repo_url, str(dest)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=log,
+                    stderr=log,
+                )
+            # Re-scan now that the clone may have provided setup.sh.
+            self.script = find_engine_script(dest)
+        finally:
+            self.installing = False
 
     def stop(self) -> None:
         for pattern in self.STOP_PATTERNS:

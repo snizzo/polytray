@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds the polytray .deb package.
-# Usage: ./packaging/build-deb.sh [version]   (default: 1.2.0)
+# Usage: ./packaging/build-deb.sh [version]   (default: 1.3.0)
 set -euo pipefail
 
-VERSION="${1:-1.2.0}"
+VERSION="${1:-1.3.0}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$(mktemp -d)"
 PKG="$STAGE/polytray_${VERSION}_all"
@@ -12,8 +12,8 @@ mkdir -p "$PKG/DEBIAN" "$PKG/opt/polytray" \
          "$PKG/etc/xdg/autostart" "$PKG/usr/bin" "$ROOT/dist"
 
 # --- app code -----------------------------------------------------------
-cp "$ROOT"/main.py "$ROOT"/tray_app.py "$ROOT"/engine.py "$ROOT"/utils.py \
-   "$PKG/opt/polytray/"
+cp "$ROOT"/main.py "$ROOT"/tray_app.py "$ROOT"/engine.py "$ROOT"/config.py \
+   "$ROOT"/utils.py "$PKG/opt/polytray/"
 
 # --- assets (tray icon, etc.) ------------------------------------------
 if [ -d "$ROOT/assets" ]; then
