@@ -27,16 +27,24 @@ class AppConfig:
     @classmethod
     def load(cls) -> "AppConfig":
         """Load config from disk, falling back to defaults."""
+
+        # if file doesn't exist then save default to disk
         cfg = cls()
         if not CONFIG_FILE.exists():
             cfg.save()  # first run: write defaults so they're discoverable
             return cfg
+
+        # if can't load the json file, returns default
         try:
             data = json.loads(CONFIG_FILE.read_text())
         except (OSError, json.JSONDecodeError):
             return cfg
+
+        # if is not a dictionary return default
         if not isinstance(data, dict):
             return cfg
+
+        # if it's valid then set values directly with setattr
         for f in fields(cls):
             if f.name not in data:
                 continue

@@ -1,55 +1,22 @@
 """Controls the PolyStrata inference engine: install, start, stop, status."""
 
-import os
 import subprocess
 import threading
 import time
 from pathlib import Path
 
 from config import AppConfig
+from engine_script import EngineScript
 
 # Engine output (when started from the tray app) lands in the user's data dir,
 # so it also works when the app is installed system-wide (e.g. /opt, read-only).
 DATA_DIR = Path.home() / ".local" / "share" / "polytray"
 LOG_FILE = DATA_DIR / "engine.log"
 INSTALL_LOG_FILE = DATA_DIR / "install.log"  # git clone output
-MAX_SEARCH_DEPTH = 4  # how deep under ~ to look for a PolyStrata folder
 
 # setup.sh output grows this line when the engine is fully loaded:
 #   ready: http://127.0.0.1:8080/v1  (OpenAI: /v1/chat/completions, ...)
 READY_MARKER = "ready: http://"
-
-
-def find_engine_script(engine_dir: Path | None = None) -> Path | None:
-    """Look for a folder named PolyStrata under ~ that contains setup.sh.
-
-    Checks the configured engine dir first, then searches ~ for a folder
-    named PolyStrata. Prefers a copy that is already set up (has
-    terminal/.venv), so the copy you actually run wins over stale clones.
-    """
-    home = Path.home()
-    if engine_dir is not None:
-        direct = engine_dir / "setup.sh"
-        if direct.exists():
-            return direct
-    direct = home / "PolyStrata" / "setup.sh"
-    if direct.exists():
-        return direct
-
-    candidates: list[Path] = []
-    for dirpath, dirnames, filenames in os.walk(home):
-        depth = len(Path(dirpath).relative_to(home).parts)
-        if depth >= MAX_SEARCH_DEPTH:
-            dirnames.clear()  # don't go deeper
-            continue
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith("."))
-        if Path(dirpath).name.lower() == "polystrata" and "setup.sh" in filenames:
-            candidates.append(Path(dirpath))
-
-    if not candidates:
-        return None
-    candidates.sort(key=lambda p: (not (p / "terminal" / ".venv").exists(), str(p)))
-    return candidates[0] / "setup.sh"
 
 
 class EngineController:
@@ -61,7 +28,7 @@ class EngineController:
 
     def __init__(self, config: AppConfig) -> None:
         self.config = config
-        self.script = find_engine_script(config.engine_dir)
+        self.script = EngineScript.discover(config.engine_dir)
         self.starting = False  # True from Start until "ready:" appears (or the script dies)
         self.installing = False  # True while the engine repo is being cloned
 
@@ -84,12 +51,20 @@ class EngineController:
         offset = LOG_FILE.stat().st_size if LOG_FILE.exists() else 0
         with LOG_FILE.open("ab") as log:
             proc = subprocess.Popen(
-                [str(self.script), "--yes"],
+                self.script.start_args(),
                 stdin=subprocess.DEVNULL,
                 stdout=log,
                 stderr=log,
                 start_new_session=True,
             )
+        self.track_start(proc, offset)
+
+    def track_start(self, proc: subprocess.Popen, offset: int) -> None:
+        """Watch a freshly launched engine process for the ready marker.
+
+        Used by setup.sh starts and by per-model run-*.sh starts alike
+        (server.py prints the same "ready: http://" line itself).
+        """
         self.starting = True
         watcher = threading.Thread(
             target=self._watch_for_ready, args=(proc, offset), daemon=True
@@ -140,7 +115,7 @@ class EngineController:
                     stderr=log,
                 )
             # Re-scan now that the clone may have provided setup.sh.
-            self.script = find_engine_script(dest)
+            self.script = EngineScript.discover(dest)
         finally:
             self.installing = False
 

@@ -7,7 +7,8 @@ from PySide6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 
 # Tray icon file (optional): put a square PNG here, e.g. 64x64 with
 # transparent background. Falls back to a themed icon, then a drawn square.
-ICON_PATH = Path(__file__).with_name("assets") / "icon.png"
+# Lives next to main.py, one level above this src/ package dir.
+ICON_PATH = Path(__file__).resolve().parent.parent / "assets" / "icon.png"
 
 # Target hues (Qt HSV, 0-359) for the generated status variants.
 _RED_HUE = 0    # engine stopped
