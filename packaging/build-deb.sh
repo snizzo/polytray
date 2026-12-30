@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Builds the polytray .deb package.
-# Usage: ./packaging/build-deb.sh [version]   (default: 1.5.0)
+# Usage: ./packaging/build-deb.sh [version]   (default: 1.5.1)
 set -euo pipefail
 
-VERSION="${1:-1.5.0}"
+VERSION="${1:-1.5.1}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$(mktemp -d)"
 PKG="$STAGE/polytray_${VERSION}_all"

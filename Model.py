@@ -15,6 +15,8 @@ MODEL_CONFIG_PREFIX = "strata-"
 MODEL_RUN_PREFIX = "run-"
 # Model files live in a sibling data folder: <Engine>-data/{models,packs}
 DATA_DIR_SUFFIX = "-data"
+# How many parent levels to search for that folder before giving up.
+DATA_DIR_SEARCH_DEPTH = 3
 MODELS_SUBDIR = "models"
 PACKS_SUBDIR = "packs"
 
@@ -171,13 +173,19 @@ class Model:
 
     @staticmethod
     def _find_data_root(engine_dir: Path) -> Path | None:
-        """The sibling `<Engine>-data` folder, e.g. PolyStrata-data next to PolyStrata."""
-        for candidate in sorted(engine_dir.parent.glob(f"*{DATA_DIR_SUFFIX}")):
-            if candidate.is_dir() and candidate.name.lower().startswith(engine_dir.name.lower()):
-                return candidate
-        for candidate in sorted(engine_dir.parent.glob(f"*{DATA_DIR_SUFFIX}")):
-            if candidate.is_dir():
-                return candidate
+        """The `<Engine>-data` folder, e.g. PolyStrata-data next to PolyStrata.
+
+        Searches the engine folder's ancestors, from the nearest upwards, up to
+        `DATA_DIR_SEARCH_DEPTH` levels: at each level a folder named after the
+        engine wins over any other `*-data` folder.
+        """
+        for parent in engine_dir.parents[:DATA_DIR_SEARCH_DEPTH]:
+            for candidate in sorted(parent.glob(f"*{DATA_DIR_SUFFIX}")):
+                if candidate.is_dir() and candidate.name.lower().startswith(engine_dir.name.lower()):
+                    return candidate
+            for candidate in sorted(parent.glob(f"*{DATA_DIR_SUFFIX}")):
+                if candidate.is_dir():
+                    return candidate
         return None
 
     @staticmethod
@@ -193,8 +201,9 @@ class Model:
         is matched by name. Only configs with a matching run script are
         returned, since a config alone can't be started.
 
-        Each model also carries its paths in the sibling `<Engine>-data`
-        folder (`models/<name>` and `packs/<name>`), matched case-insensitively.
+        Each model also carries its paths in an `<Engine>-data` folder, searched
+        for in the engine folder and its ancestors (`models/<name>` and
+        `packs/<name>`), matched case-insensitively.
         """
         if engine_dir is None:
             Log.debug("Model.find_models(): no engine dir, cannot look for models")
